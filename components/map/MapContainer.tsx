@@ -15,15 +15,19 @@ import { Style, Fill, Stroke, Icon } from "ol/style";
 import Overlay from "ol/Overlay";
 import { fromLonLat, toLonLat } from "ol/proj";
 import { defaults as defaultControls } from "ol/control";
-import { MOCK_AREAS, MOCK_PLANTS, type PlantData } from "@/lib/data";
+import { MOCK_AREAS, type PlantData } from "@/lib/data";
 import { X } from "lucide-react";
 import "ol/ol.css";
+import AddPleace from "./AddPleace";
 
 export type BaseLayerType = "osm" | "google-satellite" | "topo";
 
 interface MapContainerProps {
   activeLayer: BaseLayerType;
   showPlants: boolean;
+  plants: PlantData[];
+  isAddingPin?: boolean;
+  onAddPlant?: (plant: PlantData) => void;
   onCursorMove?: (coords: { lon: number; lat: number } | null) => void;
   onMapReady?: (map: Map) => void;
   onSelectPlant?: (plant: PlantData) => void;
@@ -90,11 +94,15 @@ function createLayerSource(type: BaseLayerType) {
 type PopupData =
   | { type: "plant"; id: string; status: string }
   | { type: "loading"; lon: number; lat: number }
-  | { type: "area"; title: string; lon: number; lat: number; area: number; status: string };
+  | { type: "area"; title: string; lon: number; lat: number; area: number; status: string }
+  | { type: "add-pin-form"; lon: number; lat: number };
 
 export default function MapContainer({
   activeLayer,
   showPlants,
+  plants,
+  isAddingPin,
+  onAddPlant,
   onCursorMove,
   onMapReady,
   onSelectPlant,
@@ -128,7 +136,7 @@ export default function MapContainer({
     baseLayerRef.current = baseLayer;
 
     // Create plant features
-    const plantFeatures = MOCK_PLANTS.map((plant) => {
+    const plantFeatures = plants.map((plant) => {
       const feature = new Feature({
         geometry: new Point(fromLonLat([plant.lon, plant.lat])),
         type: "plant",
@@ -249,6 +257,36 @@ export default function MapContainer({
     console.log("User location marker added at:", userLocation);
   }, [userLocation]);
 
+  // Update plant markers when plants prop changes
+  useEffect(() => {
+    const vectorLayer = vectorLayerRef.current;
+    if (!vectorLayer) return;
+    const source = vectorLayer.getSource();
+    if (!source) return;
+
+    // We can clear and recreate all features, or smartly diff. 
+    // For simplicity, we just rebuild features for plants and areas.
+    source.clear();
+
+    const plantFeatures = plants.map((plant) => {
+      return new Feature({
+        geometry: new Point(fromLonLat([plant.lon, plant.lat])),
+        type: "plant",
+        ...plant,
+      });
+    });
+
+    const areaFeatures = MOCK_AREAS.map((area) => {
+      return new Feature({
+        geometry: new Polygon([area.coordinates.map(c => fromLonLat(c))]),
+        type: "area",
+        ...area,
+      });
+    });
+
+    source.addFeatures([...plantFeatures, ...areaFeatures]);
+  }, [plants]);
+
   // Track cursor position and handle interactions
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -270,6 +308,22 @@ export default function MapContainer({
     };
 
     const handleClick = (evt: import("ol/MapBrowserEvent").default<PointerEvent>) => {
+      // 0. If adding pin mode is active, override other clicks
+      if (isAddingPin) {
+        const coords = evt.coordinate;
+        const lonLat = toLonLat(coords);
+        
+        setPopupData({
+          type: "add-pin-form",
+          lon: lonLat[0],
+          lat: lonLat[1]
+        });
+        
+        if (overlayRef.current) overlayRef.current.setPosition(coords);
+        map.getView().animate({ center: coords, duration: 400 });
+        return;
+      }
+
       // Jika popup sedang terbuka, klik di mana saja pada peta akan menutupnya
       if (isPopupOpenRef.current) {
         setPopupData(null);
@@ -345,7 +399,7 @@ export default function MapContainer({
       map.un("singleclick", handleClick);
       viewport.removeEventListener("pointerleave", handlePointerLeave);
     };
-  }, [onCursorMove]);
+  }, [onCursorMove, isAddingPin]);
 
   // Handle ESC key to close popup
   useEffect(() => {
@@ -479,6 +533,23 @@ export default function MapContainer({
                   </button>
                 </div>
               </>
+            )}
+
+            {/* STATE: Add Pin Form */}
+            {popupData.type === "add-pin-form" && (
+              <AddPleace 
+                lon={popupData.lon} 
+                lat={popupData.lat} 
+                onCancel={() => {
+                  setPopupData(null);
+                  if (overlayRef.current) overlayRef.current.setPosition(undefined);
+                }}
+                onSubmit={(data) => {
+                  if (onAddPlant) onAddPlant(data);
+                  setPopupData(null);
+                  if (overlayRef.current) overlayRef.current.setPosition(undefined);
+                }}
+              />
             )}
 
             {/* Arrow */}

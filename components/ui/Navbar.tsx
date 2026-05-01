@@ -37,11 +37,11 @@ export default function Navbar({ activeTab, onTabChange, onToggleSidebar }: Navb
         <motion.div
           initial={{ y: 0, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="m-4 flex items-center gap-3 bg-black/40 backdrop-blur-xl rounded-full shadow-2xl px-4 py-2 pointer-events-auto border border-white/10"
+          className="m-4 flex items-center gap-3 bg-white backdrop-blur-xl rounded-full shadow-2xl px-4 py-2 pointer-events-auto "
         >
           <button
             onClick={() => { console.log('Navbar Mobile Click'); onToggleSidebar?.(); }}
-            className="text-white/70 hover:text-white transition-colors"
+            className="text-black/70 hover:text-black transition-colors"
           >
             <Menu size={22} />
           </button>
@@ -49,10 +49,10 @@ export default function Navbar({ activeTab, onTabChange, onToggleSidebar }: Navb
             <input
               type="text"
               placeholder="Temukan lahan atau tanaman..."
-              className="w-full bg-transparent outline-none text-base text-white placeholder-white/50"
+              className="w-full bg-transparent outline-none text-base text-black placeholder-black/50"
             />
           </div>
-          <button className="text-white/50 hover:text-blue-400 transition-colors">
+          <button className="text-black/50 hover:text-blue-400 transition-colors">
             <Mic size={20} />
           </button>
           <div className="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-inner">
@@ -76,9 +76,9 @@ export default function Navbar({ activeTab, onTabChange, onToggleSidebar }: Navb
           ].map((chip) => (
             <button
               key={chip.id}
-              className="flex items-center gap-1.5 px-4 py-2 bg-black/40 backdrop-blur-xl rounded-full shadow-xl border border-white/10 whitespace-nowrap active:scale-95 transition-all text-white/80 hover:text-white hover:bg-black/60"
+              className="flex items-center gap-1.5 px-4 py-2 bg-white backdrop-blur-xl rounded-full shadow-xl whitespace-nowrap active:scale-95 transition-all text-black/80"
             >
-              <chip.icon size={14} className="text-white/60" />
+              <chip.icon size={14} className="text-black/80" />
               <span className="text-xs font-bold tracking-tight">{chip.label}</span>
             </button>
           ))}

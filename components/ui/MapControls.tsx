@@ -13,6 +13,7 @@ import {
   Map as MapIcon,
   Satellite,
   Mountain,
+  MapPin,
 } from "lucide-react";
 import type { BaseLayerType } from "@/components/map/MapContainer";
 
@@ -22,6 +23,8 @@ interface MapControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onLocate: () => void;
+  isAddingPin?: boolean;
+  onToggleAddPin?: () => void;
 }
 
 const layerOptions: {
@@ -40,6 +43,8 @@ export default function MapControls({
   onZoomIn,
   onZoomOut,
   onLocate,
+  isAddingPin,
+  onToggleAddPin,
 }: MapControlsProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
@@ -62,8 +67,13 @@ export default function MapControls({
   }, []);
 
   const controls = [
-    // { icon: Plus, label: "Zoom In", onClick: onZoomIn, id: "ctrl-zoom-in" },
-    // { icon: Minus, label: "Zoom Out", onClick: onZoomOut, id: "ctrl-zoom-out" },
+    {
+      icon: MapPin,
+      label: isAddingPin ? "Batal Tambah Pin" : "Tambah Pin",
+      onClick: onToggleAddPin || (() => {}),
+      id: "ctrl-add-pin",
+      isActive: isAddingPin,
+    },
     { divider: true },
     { icon: Locate, label: "Lokasi Saya", onClick: onLocate, id: "ctrl-locate" },
     { icon: Compass, label: "Reset Arah", onClick: () => { }, id: "ctrl-compass" },
@@ -91,7 +101,11 @@ export default function MapControls({
                 key={ctrl.id}
                 onClick={ctrl.onClick}
                 title={ctrl.label}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-xl border border-white/10 text-white shadow-2xl hover:bg-black/60 hover:scale-105 active:scale-95 transition-all duration-200"
+                className={`w-12 h-12 flex items-center justify-center rounded-full backdrop-blur-xl border border-white/10 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 ${
+                  "isActive" in ctrl && ctrl.isActive
+                    ? "bg-orange-500 hover:bg-orange-600 text-white"
+                    : "bg-black/40 hover:bg-black/60 text-white"
+                }`}
               >
                 <Icon size={22} />
               </button>

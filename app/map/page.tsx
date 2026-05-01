@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { fromLonLat } from "ol/proj";
 import type { BaseLayerType } from "@/components/map/MapContainer";
@@ -29,6 +29,20 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedPlant, setSelectedPlant] = useState<PlantData | null>(null);
   const [userLocation, setUserLocation] = useState<{ lon: number; lat: number } | null>(null);
+  const [plants, setPlants] = useState<PlantData[]>([]);
+  const [isAddingPin, setIsAddingPin] = useState(false);
+
+  // Initialize plants from MOCK_PLANTS only once on client
+  useEffect(() => {
+    import("@/lib/data").then((mod) => {
+      setPlants(mod.MOCK_PLANTS);
+    });
+  }, []);
+
+  const handleAddPlant = useCallback((newPlant: PlantData) => {
+    setPlants(prev => [...prev, newPlant]);
+    setIsAddingPin(false);
+  }, []);
 
   const toggleSidebar = () => {
     console.log("Toggling Sidebar (Map Page). New State:", !isSidebarOpen);
@@ -100,6 +114,9 @@ export default function App() {
           <MapContainer
             activeLayer={activeLayer}
             showPlants={showPlants}
+            plants={plants}
+            isAddingPin={isAddingPin}
+            onAddPlant={handleAddPlant}
             onCursorMove={handleCursorMove}
             onMapReady={handleMapReady}
             onSelectPlant={(plant) => {
@@ -130,6 +147,8 @@ export default function App() {
             onZoomIn={handleZoomIn}
             onZoomOut={handleZoomOut}
             onLocate={handleLocate}
+            isAddingPin={isAddingPin}
+            onToggleAddPin={() => setIsAddingPin(!isAddingPin)}
           />
         </>
       )}

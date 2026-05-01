@@ -158,6 +158,30 @@ export default function Sidebar({
     }
   };
 
+  useEffect(() => {
+    if (!isDrawing) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        clearDrawing();
+      } else if (e.key === "Enter") {
+        if (drawInteractionRef.current) {
+          try {
+            drawInteractionRef.current.finishDrawing();
+          } catch (error) {
+            // If finishing fails (e.g., no points yet), just toggle off
+            toggleDrawing();
+          }
+        } else {
+          toggleDrawing();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isDrawing]);
+
   return (
     <>
       {/* Desktop Sidebar Rail (Google Maps Style) */}
